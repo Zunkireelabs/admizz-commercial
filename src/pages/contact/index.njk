@@ -266,14 +266,17 @@ permalink: /contact/
   {# ==================================================== LOWER BAND #}
   <section class="contact-reach">
     <div class="shell contact-reach-grid">
-      <div class="contact-map" aria-hidden="true">
-        <svg viewBox="0 0 400 260" fill="none" focusable="false" preserveAspectRatio="xMidYMid slice">
-          <rect width="400" height="260" fill="currentColor" fill-opacity="0.05"/>
-          <path d="M-20 60H420M-20 130H420M-20 200H420M70 -20V280M170 -20V280M270 -20V280M340 -20V280" stroke="currentColor" stroke-width="1" stroke-opacity="0.25"/>
-          <path d="M170 130l40 -70M170 130l-90 40M170 130l100 70" stroke="currentColor" stroke-width="6" stroke-opacity="0.14" stroke-linecap="round"/>
-          <path d="M200 118c0 22-16 30-16 30s-16-8-16-30a16 16 0 1132 0z" fill="currentColor"/>
-          <circle cx="184" cy="118" r="6" fill="#fff"/>
-        </svg>
+      {# Real Google Maps embed, city-level on Denver: the only verified location
+         (site.json). No street address is confirmed yet (offices.json), so the
+         pin stays at city level. Lazy-loaded so it costs nothing until scrolled to. #}
+      <div class="contact-map">
+        <iframe
+          src="https://maps.google.com/maps?q=Denver%2C%20Colorado%2C%20USA&z=11&output=embed"
+          title="Map showing Denver, Colorado, USA"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
       </div>
 
       <div class="contact-reach-copy">

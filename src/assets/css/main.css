@@ -1735,7 +1735,7 @@
   align-items: start;
   padding: 1.15rem 1.25rem;
   border: 1px solid theme("colors.rule.DEFAULT");
-  border-radius: 0;
+  border-radius: theme("borderRadius.md"); /* matches the header CTA (.btn rounded-md) */
   background-color: theme("colors.paper.raised");
   box-shadow: theme("boxShadow.raised");
   transition: border-color theme("transitionDuration.press") theme("transitionTimingFunction.signature"),
@@ -1776,14 +1776,14 @@
   .contact-reach-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
 }
 .contact-map {
-  border-radius: 0;
+  border-radius: theme("borderRadius.md"); /* matches the header CTA (.btn rounded-md) */
   overflow: hidden;
   aspect-ratio: 3 / 2;
   background-color: theme("colors.paper.raised");
   color: theme("colors.navy.DEFAULT");
   border: 1px solid theme("colors.rule.DEFAULT");
 }
-.contact-map svg { width: 100%; height: 100%; display: block; }
+.contact-map iframe { width: 100%; height: 100%; display: block; border: 0; }
 .contact-reach-list {
   margin-top: 1.75rem;
   display: grid;
@@ -1791,7 +1791,7 @@
   gap: 1rem;
 }
 @media (min-width: 560px) {
-  .contact-reach-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .contact-reach-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .contact-reach-item {
   display: flex;
@@ -1800,7 +1800,7 @@
   text-align: center;
   padding: 1.25rem 1rem;
   border: 1px solid theme("colors.rule.DEFAULT");
-  border-radius: 0;
+  border-radius: theme("borderRadius.md"); /* matches the header CTA (.btn rounded-md) */
   background-color: theme("colors.paper.raised");
   box-shadow: theme("boxShadow.raised");
 }
