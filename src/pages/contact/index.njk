@@ -9,11 +9,12 @@ permalink: /contact/
   ============================================================================
   /contact/ — built to match the supplied design mockup (2026-08-27).
 
-  ⚠️  THIS FORM DOES NOT SUBMIT ANYWHERE YET. `submitEnquiry()` in the inline
-  component is the single seam for a real POST (CLAUDE.md §7). Until it is
-  wired, a valid submit swaps the form for a confirmation panel that says
-  plainly the form is not connected and gives the real routes. Revisit that
-  copy — and public/robots.txt — before launch (docs/briefs/LAUNCH-BLOCKERS.md).
+  SUBMISSIONS (2026-12-07): `submitEnquiry()` posts to a Google Apps Script
+  web app that appends a row to a Google Sheet and emails a copy — see
+  integrations/google-sheets/README.md. It only sends when
+  env.CONTACT_FORM_ENDPOINT is set at build time; without it, a valid submit
+  shows the honest "not connected yet" panel. CLAUDE.md §7's CRM is still the
+  long-term target — same single seam.
 
   ⚠️  UNVERIFIED FACTS (2026-09-02: removed from display rather than shown
   with a "CONFIRM" badge — a visible internal QA marker read as a launch
@@ -33,7 +34,15 @@ permalink: /contact/
   ============================================================================
 #}
 
-<div x-data="contactDesk()">
+{% from "macros/dropdown.njk" import dropdown %}
+{% include "partials/form-kit.njk" %}
+
+<div x-data="contactDesk()" data-endpoint="{{ env.CONTACT_FORM_ENDPOINT }}">
+<script type="application/json" id="topic-options">[{"value":"general","label":"General enquiry","meta":""}{% for v in ventures %},{"value":{{ v.id | dump | safe }},"label":{{ v.name | dump | safe }},"meta":{{ v.vertical | dump | safe }}}{% endfor %}]</script>
+
+
+
+
 
   {# ==================================================== MASTHEAD #}
   <section class="contact-hero">
@@ -102,6 +111,17 @@ permalink: /contact/
         <template x-if="!sent">
           <form class="contact-form contact-form-card" @submit.prevent="handleSubmit" novalidate>
 
+            {# Honeypot: hidden from people and assistive tech; bots that fill
+               every field get silently dropped by the Apps Script (which reads
+               it as `website` in the payload). The input itself is given a
+               deliberately meaningless id/name/label: an earlier version was
+               labelled "Website", and Chrome autofill filled it for real
+               visitors, so genuine messages were silently discarded. #}
+            <div class="contact-hp" aria-hidden="true">
+              <label for="c-hpx">Leave this field empty</label>
+              <input id="c-hpx" name="hpx_field" type="text" tabindex="-1" autocomplete="new-password" data-lpignore="true" data-1p-ignore x-model="fields.website">
+            </div>
+
             <div class="contact-field">
               <label for="c-name" class="contact-flabel">Full name <span class="contact-req" aria-hidden="true">*</span></label>
               <div class="contact-input-wrap">
@@ -132,28 +152,27 @@ permalink: /contact/
 
             <div class="contact-field">
               <label for="c-phone" class="contact-flabel">Phone number <span class="contact-optional">optional</span></label>
-              <div class="contact-input-wrap">
-                <svg class="contact-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 3h2.5l1.2 3.2-1.6 1.2a9 9 0 004.2 4.2l1.2-1.6L15.7 11v2.5A1.6 1.6 0 0114 15 13 13 0 015 6a1.6 1.6 0 000-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                <input id="c-phone" name="phone" type="tel" autocomplete="tel" placeholder="+1 (555) 123-4567"
-                  class="contact-input contact-input-ic" x-model="fields.phone">
+              {# Country code + number (2026-12-07). Codes from _data/dialCodes.json;
+                 state holds the ISO code because US and Canada share +1. On submit
+                 the two are joined into one "phone" value (e.g. "+977 98…"), so
+                 the Sheet/Apps Script contract is unchanged. #}
+              <div class="contact-phone-group">
+                <span id="c-dial-label" class="sr-only">Country code</span>
+                {{ dropdown('dial', 'Country codes', extraClass='contact-dd--dial') }}
+                <div class="contact-input-wrap contact-phone-wrap">
+                  <svg class="contact-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 3h2.5l1.2 3.2-1.6 1.2a9 9 0 004.2 4.2l1.2-1.6L15.7 11v2.5A1.6 1.6 0 0114 15 13 13 0 015 6a1.6 1.6 0 000-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                  <input id="c-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="(555) 123-4567"
+                    class="contact-input contact-input-ic" x-model="fields.phone">
+                </div>
               </div>
             </div>
 
             <div class="contact-field">
-              <label for="c-topic" class="contact-flabel">I&rsquo;m reaching out about <span class="contact-req" aria-hidden="true">*</span></label>
-              <div class="contact-input-wrap">
-                <svg class="contact-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9.5V4.5A1.5 1.5 0 014.5 3h5l7.5 7.5-6.5 6.5L3 9.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>
-                <select id="c-topic" name="topic" class="contact-input contact-input-ic contact-select"
-                  x-model="fields.topic" @change="onInput('topic')" @blur="onBlur('topic')"
-                  :aria-invalid="errors.topic ? 'true' : 'false'" :aria-describedby="errors.topic ? 'c-topic-err' : null">
-                  <option value="">Select a topic</option>
-                  <option value="general">General enquiry</option>
-                  {% for v in ventures %}
-                  <option value="{{ v.id }}">{{ v.name }} &mdash; {{ v.vertical }}</option>
-                  {% endfor %}
-                </select>
-                <svg class="contact-select-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </div>
+              {# Label is a span, not <label for>: the control is a button-driven
+                 listbox, named via aria-labelledby in the macro. Clicking the
+                 label still opens it. #}
+              <span id="c-topic-label" class="contact-flabel" @click.stop="ddOpen('topic')">I&rsquo;m reaching out about <span class="contact-req" aria-hidden="true">*</span></span>
+              {{ dropdown('topic', 'Topics', icon='<svg class="contact-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9.5V4.5A1.5 1.5 0 014.5 3h5l7.5 7.5-6.5 6.5L3 9.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>', invalid=true) }}
               <p id="c-topic-err" class="contact-error" role="alert" x-show="errors.topic" x-cloak>
                 <svg class="contact-error-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l6.5 11.5H1.5L8 1.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.2M8 11.2v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                 <span x-text="errors.topic"></span>
@@ -177,6 +196,11 @@ permalink: /contact/
               <svg x-show="!submitting" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
 
+            <p class="contact-error contact-send-error" role="alert" x-show="sendError" x-cloak>
+              <svg class="contact-error-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l6.5 11.5H1.5L8 1.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.2M8 11.2v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <span>Your message couldn&rsquo;t be sent. Please try again, or email <a href="mailto:{{ site.email }}" class="underline">{{ site.email }}</a>.</span>
+            </p>
+
             <p class="contact-fineprint">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7V5.5a2.5 2.5 0 015 0V7" stroke="currentColor" stroke-width="1.3"/></svg>
               Your details are only used to route this message to the right team &mdash; see our <a href="/privacy/" class="underline hover:no-underline">Privacy Policy</a>.
@@ -189,15 +213,27 @@ permalink: /contact/
             <span class="contact-chip contact-chip-lg" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <h3 class="contact-h2" tabindex="-1">This form isn&rsquo;t connected yet</h3>
-            <p class="contact-lead">
-              Your message for <strong x-text="topicLabel()"></strong> is filled in, but it isn&rsquo;t being delivered while we finish wiring the form up &mdash; nothing has been sent. Reach us directly in the meantime:
-            </p>
-            <p class="contact-confirm-lines">
-              <a href="mailto:{{ site.email }}" class="contact-inline-link">{{ site.email }}</a><br>
-              <a href="{{ site.phoneHref }}" class="contact-inline-link">+1 (720) 505-3611</a>
-            </p>
-            <button type="button" class="contact-send contact-send-ghost" @click="sent = false">Back to the form</button>
+            <template x-if="connected">
+              <div>
+                <h3 class="contact-h2" tabindex="-1">Message sent</h3>
+                <p class="contact-lead">
+                  Thanks &mdash; your message about <strong x-text="topicLabel()"></strong> has reached our team. We&rsquo;ll reply to the email address you gave us.
+                </p>
+              </div>
+            </template>
+            <template x-if="!connected">
+              <div>
+                <h3 class="contact-h2" tabindex="-1">This form isn&rsquo;t connected yet</h3>
+                <p class="contact-lead">
+                  Your message for <strong x-text="topicLabel()"></strong> is filled in, but it isn&rsquo;t being delivered while we finish wiring the form up &mdash; nothing has been sent. Reach us directly in the meantime:
+                </p>
+                <p class="contact-confirm-lines">
+                  <a href="mailto:{{ site.email }}" class="contact-inline-link">{{ site.email }}</a><br>
+                  <a href="{{ site.phoneHref }}" class="contact-inline-link">+1 (720) 505-3611</a>
+                </p>
+              </div>
+            </template>
+            <button type="button" class="contact-send contact-send-ghost" @click="resetForm()" x-text="connected ? 'Send another message' : 'Back to the form'"></button>
           </div>
         </template>
       </div>
@@ -308,9 +344,33 @@ permalink: /contact/
 <script>
   window.contactDesk = function () {
     return {
+      ...window.ddKit,
       submitting: false,
       sent: false,
-      fields: { name: '', email: '', phone: '', topic: '', message: '' },
+      sendError: false,
+      endpoint: '',
+      get connected() { return !!this.endpoint; },
+      fields: { name: '', email: '', dial: 'NP', phone: '', topic: '', message: '', website: '' },
+
+      // Dropdown state, one entry per dropdown() macro instance.
+      dd: { dial: { open: false, active: 0 }, topic: { open: false, active: 0 } },
+      ddLists: { dial: [], topic: [] },
+
+      ddPlaceholders: { topic: 'Select a topic' },
+
+      init() {
+        this.endpoint = this.$root.dataset.endpoint || '';
+        this.ddLists.dial = this.ddDialList();
+        this.ddLists.topic = this.ddReadJSON('topic-options');
+      },
+
+      resetForm() {
+        if (this.connected) {
+          this.fields = { name: '', email: '', dial: 'NP', phone: '', topic: '', message: '', website: '' };
+          Object.keys(this.touched).forEach((k) => { this.touched[k] = false; this.errors[k] = ''; });
+        }
+        this.sent = false;
+      },
       errors: { name: '', email: '', topic: '', message: '' },
       touched: { name: false, email: false, topic: false, message: false },
 
@@ -337,25 +397,43 @@ permalink: /contact/
         const ok = keys.map((k) => this.validateField(k)).every(Boolean);
         if (!ok) {
           this.$nextTick(() => {
-            const first = this.$root.querySelector('[aria-invalid="true"]');
+            const first = document.querySelector('.contact-form [aria-invalid="true"]');
             if (first) first.focus();
           });
           return;
         }
         this.submitting = true;
-        this.submitEnquiry({ ...this.fields })
-          .then(() => { this.submitting = false; this.sent = true; this.$nextTick(() => { const h = this.$root.querySelector('.contact-confirm h3'); if (h) h.focus(); }); })
-          .catch(() => { this.submitting = false; });
+        this.sendError = false;
+        this.submitEnquiry(this.payload())
+          .then(() => { this.submitting = false; this.sent = true; this.$nextTick(() => { const h = document.querySelector('.contact-confirm h3'); if (h) h.focus(); }); })
+          .catch(() => { this.submitting = false; this.sendError = true; });
       },
 
       // -----------------------------------------------------------------
-      // THE ONE SUBMIT SEAM. Wiring this to the CRM (CLAUDE.md §7 —
-      // POST /api/public/submit/admizz/<formSlug>, Bearer form key, CORS)
-      // is a change to THIS FUNCTION ONLY. Today it resolves without sending.
-      // TODO: POST to CRM
+      // THE ONE SUBMIT SEAM (2026-12-07): posts to a Google Apps Script web
+      // app that appends a row to a Sheet and emails a copy
+      // (integrations/google-sheets/). URL comes from env.CONTACT_FORM_ENDPOINT;
+      // empty = not connected, resolves without sending. Swapping to the CRM
+      // (CLAUDE.md §7) is still a change to THIS FUNCTION ONLY.
+      //
+      // Sent as x-www-form-urlencoded on purpose: that's a CORS "simple
+      // request" (no preflight, which Apps Script can't answer), and Apps
+      // Script's JSON response is readable cross-origin.
       // -----------------------------------------------------------------
+      // Joins country code + number into the single `phone` value the Sheet
+      // expects. A number typed with its own leading "+" is kept as-is.
+      payload() {
+        const { dial, ...rest } = this.fields;
+        rest.phone = this.ddPhone();
+        return rest;
+      },
+
       submitEnquiry(payload) {
-        return Promise.resolve(payload);
+        if (!this.connected) return Promise.resolve(payload);
+        const body = new URLSearchParams({ ...payload, page: location.pathname });
+        return fetch(this.endpoint, { method: 'POST', body })
+          .then((r) => r.json())
+          .then((res) => { if (!res || !res.ok) throw new Error(res && res.error || 'failed'); return res; });
       },
 
       topicLabel() {

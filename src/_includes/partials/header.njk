@@ -41,7 +41,7 @@
      from a true 0, not from that gutter. #}
   <div class="header-frame">
     <div
-      class="header-bar relative flex items-center justify-between gap-4 rounded-none px-6 py-3 overflow-hidden transition-colors duration-slow ease-signature"
+      class="header-bar relative flex items-center justify-between gap-4 rounded-none px-8 py-4 overflow-hidden transition-colors duration-slow ease-signature"
       :class="(navyHeader && !scrolled && !open) ? 'bg-white/10 border border-white/25 backdrop-blur-md' : 'bg-white/95 border border-rule backdrop-blur-md'"
     >
       <a href="/" class="header-home flex items-center gap-2 shrink-0" aria-label="{{ site.name }} — home">
@@ -50,7 +50,7 @@
           alt="{{ site.name }}"
           width="140"
           height="42"
-          class="h-8 w-auto transition-opacity duration-press"
+          class="h-9 w-auto transition-opacity duration-press"
           :class="(navyHeader && !scrolled && !open) ? 'brightness-0 invert' : ''"
         >
       </a>
@@ -69,15 +69,16 @@
            off-white to pure white barely registers as a state change. #}
         <a
           href="{{ item.href }}"
-          class="nav-link text-small font-medium transition-colors duration-press ease-signature"
-          :class="(navyHeader && !scrolled && !open) ? 'text-navy-on hover:text-navy-accent' : 'text-ink-muted hover:text-navy-soft'"
+          class="nav-link text-[0.9375rem] uppercase tracking-[0.1em] font-bold transition-colors duration-press ease-signature"
+          :class="(navyHeader && !scrolled && !open) ? 'text-navy-on hover:text-navy-accent' : 'text-black hover:text-navy'"
+          {% if page.url.startsWith(item.href) %}aria-current="page"{% endif %}
         >{{ item.label }}</a>
         {% endfor %}
       </nav>
 
       <a
         href="/contact/"
-        class="hidden md:inline-flex btn-primary"
+        class="hidden md:inline-flex btn-primary px-6 py-3 text-body"
       >Get in touch</a>
 
       <button

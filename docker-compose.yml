@@ -13,6 +13,7 @@ services:
       dockerfile: Dockerfile
       args:
         ELEVENTY_ENV: production
+        CONTACT_FORM_ENDPOINT: ${CONTACT_FORM_ENDPOINT:-}
     networks:
       - hosting
     restart: unless-stopped

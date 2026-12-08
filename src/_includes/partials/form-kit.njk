@@ -1,0 +1,85 @@
+{#
+  Shared form helpers (2026-12-07) for /contact/ and /careers/.
+  - dial-codes JSON (from _data/dialCodes.json) for the country-code dropdown
+  - window.ddKit: behaviour for macros/dropdown.njk. A page component spreads
+    it (`...window.ddKit`) and supplies its own `dd` / `ddLists` /
+    `ddPlaceholders` state plus `fields`, `touched`, `onBlur`, `validateField`.
+  Include once per page, before the page's own component script.
+#}
+<script type="application/json" id="dial-codes">{{ dialCodes | dump | safe }}</script>
+<script>
+  window.ddKit = {
+    ddReadJSON(id) { const el = document.getElementById(id); return el ? JSON.parse(el.textContent) : []; },
+    ddDialList() { return this.ddReadJSON('dial-codes').map((c) => ({ value: c.iso, label: c.name, meta: c.code, flag: c.iso })); },
+    // Country code + number -> one value ("+977 98…"). A number typed with
+    // its own leading "+" is kept as-is.
+    ddPhone() {
+      const num = (this.fields.phone || '').trim();
+      if (!num || num.startsWith('+')) return num;
+      return (this.ddSelected('dial') || { meta: '+977' }).meta + ' ' + num;
+    },
+
+    // Flags: SVGs from flag-icons (MIT, public/flags/LICENSE.txt), only the
+    // countries in dialCodes.json. Served from public/ so the dynamic
+    // :src path is stable (Vite can't hash a runtime-built URL).
+    flagSrc(iso) { return '/flags/' + String(iso).toLowerCase() + '.svg'; },
+
+    ddOptions(k) { return this.ddLists[k]; },
+    ddSelected(k) { return this.ddLists[k].find((o) => o.value === this.fields[k]) || null; },
+    // Button text: the dial shows just its code; others show "Label — meta"
+    // or the page's placeholder from ddPlaceholders.
+    ddButtonText(k) {
+      const o = this.ddSelected(k);
+      if (k === 'dial') return o ? o.meta : '+977';
+      if (!o) return (this.ddPlaceholders && this.ddPlaceholders[k]) || 'Select';
+      return o.meta ? o.label + ' \u2014 ' + o.meta : o.label;
+    },
+    ddOpen(k) {
+      Object.keys(this.dd).forEach((x) => { if (x !== k) this.dd[x].open = false; });
+      this.dd[k].open = true;
+      this._ta = ''; // fresh type-ahead buffer per open (it's shared across dropdowns)
+      this.dd[k].active = Math.max(0, this.ddLists[k].findIndex((o) => o.value === this.fields[k]));
+      this.$nextTick(() => { const el = document.getElementById('c-' + k + '-list'); if (el) el.focus(); this.ddScroll(k); });
+    },
+    ddToggle(k) { this.dd[k].open ? this.ddClose(k, true) : this.ddOpen(k); },
+    ddClose(k, refocus) {
+      if (!this.dd[k].open) return;
+      this.dd[k].open = false;
+      if (k in this.touched) this.onBlur(k); // dismissing counts as leaving the field
+      if (refocus) this.$nextTick(() => { const b = document.getElementById('c-' + k); if (b) b.focus(); });
+    },
+    ddSet(k, i) { this.dd[k].active = i; this.$nextTick(() => this.ddScroll(k)); },
+    ddMove(k, step) {
+      const n = this.ddLists[k].length;
+      if (n) this.ddSet(k, (this.dd[k].active + step + n) % n);
+    },
+    ddPick(k, value) {
+      this.fields[k] = value;
+      if (k in this.touched) { this.touched[k] = true; this.validateField(k); }
+      this.ddClose(k, true);
+    },
+    ddPickActive(k) { const o = this.ddLists[k][this.dd[k].active]; if (o) this.ddPick(k, o.value); },
+    // Type-ahead, like a native select: letters typed within ~0.6s build a
+    // prefix; jump to the first option whose label, any word of it, or meta
+    // (e.g. "+977" → "977") starts with it.
+    ddType(k, e) {
+      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.key === ' ') return;
+      clearTimeout(this._taTimer);
+      this._ta = (this._ta || '') + e.key.toLowerCase();
+      this._taTimer = setTimeout(() => { this._ta = ''; }, 600);
+      const q = this._ta.replace(/^\+/, '');
+      if (!q) return;
+      const list = this.ddLists[k];
+      const starts = (o) => o.label.toLowerCase().startsWith(q) || o.meta.toLowerCase().replace(/^\+/, '').startsWith(q);
+      const word = (o) => (o.label + ' ' + o.meta).toLowerCase().split(/\s+/).some((w) => w.startsWith(q));
+      let i = list.findIndex(starts);
+      if (i < 0) i = list.findIndex(word);
+      if (i >= 0) this.ddSet(k, i);
+    },
+    ddScroll(k) {
+      const list = document.getElementById('c-' + k + '-list');
+      const el = list && list.querySelector('.is-active');
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+</script>

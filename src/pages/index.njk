@@ -22,7 +22,11 @@ permalink: /
    removal — explicit ask this round.
    Every element renders fully visible in plain HTML/CSS first; GSAP only
    choreographs entrance once it has actually loaded (see main.js comment). #}
-<section class="relative bg-paper overflow-hidden">
+{# lg+: hero + navy stats band fill exactly one screen (min-h-[100svh],
+   flex column, band pinned to the bottom, copy area takes the slack). Sizes
+   and left alignment are unchanged; only the hero's height adapts, so a
+   tall laptop screen no longer shows the next section peeking in. #}
+<section class="relative bg-paper overflow-hidden lg:min-h-[100svh] lg:flex lg:flex-col">
   {# Photo layer — absolute, right-biased, no rounding, no contained box.
      Starts BELOW the fixed nav (top-20/80px — the nav bar's resting-state
      bottom edge measures 69.5px now that the header defaults to a flush
@@ -75,8 +79,8 @@ permalink: /
     <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-paper to-transparent"></div>
   </div>
 
-  <div class="shell relative pt-28 pb-3 md:pt-28 md:pb-4">
-    <div class="min-h-[320px] md:min-h-[380px] lg:min-h-[430px] flex items-center">
+  <div class="shell relative pt-28 pb-3 md:pt-28 md:pb-4 lg:w-full lg:flex-1 lg:flex lg:flex-col">
+    <div class="min-h-[320px] md:min-h-[380px] lg:min-h-[430px] lg:flex-1 flex items-center">
       <div class="relative z-10 max-w-xl">
         {# Dot-grid globe motif, anchored to THIS text column (not the raw
            section) — the earlier version was positioned against the
@@ -365,7 +369,11 @@ permalink: /
     }
   </script>
 
-  <div class="shell relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,26rem)_minmax(0,15.5rem)] gap-x-12 gap-y-8 md:items-center">
+  {# Columns share the width (fr), not fixed 26rem/15.5rem: fixed widths left a
+     wide empty gap before the right-pinned video on large laptop screens, so
+     the list looked shrunk. xl:pr reserves the video's 450px slot (+ breathing
+     room) so text and list fill exactly the space left of it, at any width. #}
+  <div class="shell relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-12 xl:gap-x-16 gap-y-8 md:items-center xl:pr-[calc(450px+5rem)]">
     <div>
       <span class="eyebrow fade-up">The Shift</span>
       {# Was a <p> — this is the section's actual heading (h1 above, h3s
@@ -413,8 +421,8 @@ permalink: /
       <div class="flex gap-3 pt-4 border-t border-dotted border-ink-faint/50 first:pt-0 first:border-t-0">
         <span class="font-mono text-label tabular-nums text-navy-soft shrink-0">0{{ loop.index }}</span>
         <div>
-          <h3 class="font-display font-book text-body text-ink">{{ s.title }}</h3>
-          <p class="mt-1 text-small text-ink-muted leading-relaxed">{{ s.text }}</p>
+          <h3 class="font-display font-book text-h4 text-ink">{{ s.title }}</h3>
+          <p class="mt-1 text-body text-ink-muted leading-relaxed">{{ s.text }}</p>
         </div>
       </div>
       {% endfor %}

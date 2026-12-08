@@ -261,14 +261,23 @@
      signature curve as everything else, rather than a bare color change. */
   .nav-link {
     @apply relative;
+    /* The self-hosted Newsreader file tops out at weight 560, so font-bold
+       can't go heavier. A hairline stroke in the text's own colour thickens
+       the letters a little instead. */
+    -webkit-text-stroke: 0.35px currentColor;
   }
+  /* Gold rule (a fill, never gold text). It also stays drawn under the
+     current page's link (aria-current), so the nav shows where you are. */
   .nav-link::after {
     content: '';
-    @apply absolute left-0 right-0 h-px bg-current origin-left scale-x-0;
+    @apply absolute left-0 right-0 bg-gold origin-left scale-x-0;
     @apply transition-transform duration-press ease-signature;
-    bottom: -6px;
+    height: 2px;
+    bottom: -7px;
   }
-  .nav-link:hover::after {
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after,
+  .nav-link[aria-current="page"]::after {
     @apply scale-x-100;
   }
 
@@ -1572,7 +1581,7 @@
   padding: clamp(1.4rem, 3vw, 2.1rem);
   background-color: theme("colors.paper.DEFAULT");
   border: 1px solid theme("colors.rule.DEFAULT");
-  border-radius: 0;
+  border-radius: theme("borderRadius.md"); /* matches .contact-info-item + header CTA */
   box-shadow: theme("boxShadow.raised");
 }
 .contact-field + .contact-field { margin-top: 1.05rem; }
@@ -1612,7 +1621,7 @@
   width: 100%;
   padding: 0.72rem 0.9rem;
   border: 1px solid theme("colors.rule.strong");
-  border-radius: 0;
+  border-radius: theme("borderRadius.md");
   background-color: theme("colors.paper.raised");
   color: theme("colors.ink.DEFAULT");
   font-family: theme("fontFamily.sans");
@@ -1622,6 +1631,96 @@
     box-shadow theme("transitionDuration.press") theme("transitionTimingFunction.signature");
 }
 .contact-input-ic { padding-left: 2.55rem; }
+/* Phone: country-code select + number, side by side. */
+.contact-phone-group {
+  display: grid;
+  grid-template-columns: 7.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+/* ---- Site-styled dropdown (country code + topic) ----
+   Replaces native <select> menus (the OS popup didn't match the site).
+   Markup: dropdown() macro in src/pages/contact/index.njk. */
+.contact-dd { position: relative; }
+.contact-dd-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 2.5rem;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.contact-dd-btn:not(.contact-input-ic) { padding-left: 0.9rem; }
+.contact-dd-btn[aria-expanded="true"] {
+  border-color: theme("colors.navy.DEFAULT");
+  box-shadow: 0 0 0 3px rgba(13, 18, 130, 0.15);
+}
+.contact-dd-btn[aria-invalid="true"] { border-color: theme("colors.crit.DEFAULT"); }
+.contact-dd-value { overflow: hidden; text-overflow: ellipsis; }
+.contact-dd-value.is-placeholder { color: theme("colors.ink.faint"); }
+.contact-dd--dial .contact-dd-btn { font-variant-numeric: tabular-nums; }
+.contact-dd:focus-within .contact-input-icon { color: theme("colors.navy.DEFAULT"); }
+/* Flag: fixed 4:3 box, hairline so white-edged flags (Japan, Poland…)
+   don't dissolve into the white ground. */
+.contact-flag {
+  flex: none;
+  width: 1.25rem;
+  height: 0.9375rem;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px theme("colors.ink.DEFAULT / 12%");
+  background-color: theme("colors.paper.sunk");
+}
+.contact-select-chev { transition: transform theme("transitionDuration.press") theme("transitionTimingFunction.signature"); }
+.contact-select-chev.is-open { transform: translateY(-50%) rotate(180deg); }
+
+.contact-dd-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  right: 0;              /* topic: as wide as the field */
+  background-color: theme("colors.paper.raised");
+  border: 1px solid theme("colors.rule.DEFAULT");
+  border-radius: theme("borderRadius.lg");
+  box-shadow: theme("boxShadow.lift");
+  overflow: hidden;
+}
+.contact-dd--dial .contact-dd-panel {
+  right: auto;            /* country code: wider than its narrow button */
+  width: 17.5rem;
+  max-width: calc(100vw - 3rem);
+}
+.contact-dd-list {
+  max-height: 16.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.3rem;
+}
+.contact-dd-list:focus { outline: none; }
+.contact-dd-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: theme("borderRadius.md");
+  font-size: 0.875rem;
+  color: theme("colors.ink.DEFAULT");
+  cursor: pointer;
+}
+.contact-dd-option.has-flag {
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto 1rem;
+  padding-block: 0.45rem;
+  font-size: 0.85rem;
+}
+.contact-dd-list:focus-visible .contact-dd-option.is-active { box-shadow: inset 0 0 0 1.5px theme("colors.navy.DEFAULT / 45%"); }
+.contact-dd-option.is-active { background-color: theme("colors.navy.DEFAULT / 7%"); }
+.contact-dd-option.is-selected { color: theme("colors.navy.DEFAULT"); font-variation-settings: "wght" 530; }
+.contact-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-dd-meta { color: theme("colors.ink.muted"); font-size: 0.8rem; font-variant-numeric: tabular-nums; font-variation-settings: normal; }
+.contact-dd-option.is-selected .contact-dd-meta { color: theme("colors.navy.DEFAULT"); }
+.contact-dd-check { width: 1rem; height: 1rem; color: theme("colors.navy.DEFAULT"); }
 .contact-input::placeholder { color: theme("colors.ink.faint"); }
 .contact-input:hover { border-color: theme("colors.navy.on-muted"); }
 .contact-input:focus {
@@ -1633,12 +1732,6 @@
   border-color: theme("colors.crit.DEFAULT");
 }
 .contact-textarea { min-height: 7.5rem; resize: vertical; }
-.contact-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 2.5rem;
-  cursor: pointer;
-}
 .contact-select-chev {
   position: absolute;
   right: 0.9rem;
@@ -1669,7 +1762,7 @@
   gap: 0.5rem;
   padding: 0.85rem 1.25rem;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: theme("borderRadius.md");
   /* Was a bespoke solid-navy-fill/white-text button, the only primary CTA
      on the site not using the sitewide gold treatment (.btn-primary is
      bg-gold/text-navy-deep everywhere else -- hero, header, every other
@@ -1704,8 +1797,20 @@
   color: theme("colors.ink.faint");
 }
 .contact-fineprint svg { width: 0.9rem; height: 0.9rem; flex: none; }
+.contact-send-error { margin-top: 1rem; }
+/* Honeypot field: off-screen, not display:none (some bots skip hidden inputs). */
+.contact-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 
 .contact-confirm { padding: 1.5rem 0; }
+/* Inside the card, keep the card's own padding (the bare rule above left the
+   confirmation flush against the card edge). */
+.contact-confirm.contact-form-card { padding: clamp(1.4rem, 3vw, 2.1rem); }
 .contact-confirm .contact-h2 { margin-top: 1rem; }
 .contact-confirm .contact-h2:focus-visible { outline: 2px solid theme("colors.navy.DEFAULT"); outline-offset: 4px; }
 .contact-confirm-lines { margin-top: 1rem; line-height: 1.95; }
@@ -1810,6 +1915,515 @@
   font-size: 0.8rem;
   font-variation-settings: "wght" 540;
   color: theme("colors.navy.DEFAULT");
+}
+
+/* =====================================================
+   /careers/ (2026-12-07)
+   -----------------------------------------------------
+   Page-scoped. Honest empty state: no openings are listed because none
+   have been supplied (docs/01-AUDIT.md §9 item 23). Radii follow the
+   rounded-md convention of the contact page and header CTA.
+   ===================================================== */
+
+/* ---------- Masthead ---------- */
+/* Background: a careers photo (resume review at an office table) on the
+   right, washed into paper on the left so the headline sits on a clean
+   ground. Below 1000px the wash covers the photo almost fully, since the
+   text spans the whole width there. */
+.careers-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: theme("colors.paper.DEFAULT");
+  border-bottom: 1px solid theme("colors.rule.DEFAULT");
+  padding-top: clamp(7rem, 10vw, 9rem);
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+.careers-hero-photo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  z-index: -2;
+}
+.careers-hero-photo :is(picture, img) {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  /* Faces sit in the photo's upper third: anchor there so any crop
+     (wide-and-short or narrow-and-tall hero) keeps them in frame. */
+  object-position: 50% 22%;
+  filter: saturate(0.85);
+}
+.careers-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg,
+    theme("colors.paper.DEFAULT / 97%") 0%,
+    theme("colors.paper.DEFAULT / 92%") 60%,
+    theme("colors.paper.DEFAULT / 80%") 100%);
+  pointer-events: none;
+}
+/* Photo and grid share one seam: the viewport centre. The shell is centred
+   and the grid is two equal columns, so the column gap always straddles 50%
+   on every screen width. Photo width and wash stops are tied to that same 50%
+   (not a free-floating 62%/38%), so the text never runs into the photo and
+   the status panel always sits on it, whatever the laptop's aspect ratio. */
+@media (min-width: 1000px) {
+  .careers-hero-photo { width: 50%; }
+  .careers-hero::before {
+    background:
+      linear-gradient(90deg,
+        theme("colors.paper.DEFAULT") 0%,
+        theme("colors.paper.DEFAULT") 50%,
+        theme("colors.paper.DEFAULT / 70%") 57%,
+        theme("colors.navy.deep / 18%") 100%);
+  }
+}
+.careers-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.5rem, 5vw, 4rem);
+  align-items: end;
+}
+@media (min-width: 1000px) {
+  .careers-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .careers-status { justify-self: end; }
+}
+
+/* Status panel — a small ledger, not a card of marketing claims. */
+.careers-status {
+  /* Width capped so label and value don't sit a full column apart. */
+  width: 100%;
+  max-width: 28rem;
+  /* Top padding is larger than it looks: the first row's text sits ~0.3rem
+     below its line box, so 0.55rem top ≈ 0.85rem under the link's underline
+     — equal visible gap above "Listed openings" and below "How to apply". */
+  padding: 0.55rem 1.25rem 0.85rem;
+  background-color: theme("colors.paper.raised");
+  border: 1px solid theme("colors.rule.DEFAULT");
+  border-radius: theme("borderRadius.md");
+  box-shadow: theme("boxShadow.raised");
+}
+.careers-status-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.2rem;
+  line-height: 1.25;
+  border-bottom: 1px solid theme("colors.rule.DEFAULT");
+}
+.careers-status-key {
+  font-family: theme("fontFamily.mono");
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: theme("colors.ink.muted");
+}
+.careers-status-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: right;
+  font-size: 1rem;
+  font-variation-settings: "wght" 530;
+  color: theme("colors.ink.DEFAULT");
+}
+/* A gold-filled marker, not gold text (gold on light fails contrast). */
+.careers-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: theme("borderRadius.full");
+  background-color: theme("colors.gold.DEFAULT");
+  box-shadow: 0 0 0 3px theme("colors.gold.DEFAULT / 28%");
+}
+.careers-status-link {
+  margin-top: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-variation-settings: "wght" 530;
+  color: theme("colors.navy.DEFAULT");
+  border-bottom: 1px solid theme("colors.rule.strong");
+  padding-bottom: 0.15rem;
+  transition: border-color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.careers-status-link:hover { border-color: theme("colors.navy.DEFAULT"); }
+.careers-status-link svg { width: 0.85rem; height: 0.85rem; }
+
+/* ---------- The three businesses ---------- */
+.careers-section-head {
+  display: grid;
+  gap: 1.25rem;
+  align-items: end;
+}
+@media (min-width: 900px) {
+  .careers-section-head { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3rem; }
+}
+
+/* Register rows: numeral · copy · actions. A gold hairline draws across the
+   top of a row on hover/focus — same device as the Insights research rows. */
+.careers-ventures {
+  margin-top: clamp(2rem, 4vw, 3rem);
+  border-bottom: 1px solid theme("colors.rule.DEFAULT");
+}
+.careers-venture {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-areas: "num main" ". actions";
+  gap: 1rem 1.25rem;
+  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(0.75rem, 2vw, 1.5rem);
+  border-top: 1px solid theme("colors.rule.DEFAULT");
+  border-radius: theme("borderRadius.md");
+  transition: box-shadow theme("transitionDuration.slow") theme("transitionTimingFunction.signature"),
+    translate theme("transitionDuration.slow") theme("transitionTimingFunction.signature"),
+    border-color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+/* Hover glow: a gold light that follows the cursor (--mx/--my set by the
+   page script; centred without JS), over a warm paper lift with a gold
+   edge. Gold is used as light/surface only, never as text. */
+.careers-venture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), theme("colors.gold.DEFAULT / 30%"), transparent 55%),
+    linear-gradient(120deg, theme("colors.paper.DEFAULT"), theme("colors.white"));
+  box-shadow: inset 0 0 0 1px theme("colors.gold.DEFAULT / 55%");
+  opacity: 0;
+  transition: opacity theme("transitionDuration.slow") theme("transitionTimingFunction.signature");
+  pointer-events: none;
+}
+.careers-venture:hover,
+.careers-venture:focus-within {
+  border-top-color: transparent;
+  /* `translate`, not `transform`: .fade-up's reveal animation holds
+     transform:none with fill-mode forwards, which would cancel a transform
+     lift. The independent property composes with it instead. */
+  translate: 0 -3px;
+  box-shadow: 0 18px 40px -18px theme("colors.navy.DEFAULT / 35%"),
+    0 0 36px -6px theme("colors.gold.DEFAULT / 45%");
+}
+.careers-venture:hover + .careers-venture,
+.careers-venture:focus-within + .careers-venture { border-top-color: transparent; }
+.careers-venture:hover::before,
+.careers-venture:focus-within::before { opacity: 1; }
+.careers-venture:hover .careers-apply-btn {
+  background-color: theme("colors.navy.DEFAULT");
+  color: theme("colors.white");
+  box-shadow: 0 6px 18px -6px theme("colors.navy.DEFAULT / 55%");
+}
+@media (min-width: 768px) {
+  .careers-venture {
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    grid-template-areas: "num main actions";
+    gap: 0 2rem;
+    align-items: center;
+  }
+}
+.careers-venture-num {
+  grid-area: num;
+  font-family: theme("fontFamily.display");
+  font-style: italic;
+  font-variation-settings: "wght" 300;
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+  line-height: 1;
+  color: theme("colors.navy.DEFAULT / 30%");
+  transition: color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.careers-venture:hover .careers-venture-num,
+.careers-venture:focus-within .careers-venture-num { color: theme("colors.navy.DEFAULT"); }
+.careers-venture-main { grid-area: main; }
+.careers-venture-stage {
+  font-family: theme("fontFamily.mono");
+  font-size: theme("fontSize.label");
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: theme("colors.ink.muted");
+}
+.careers-venture-name {
+  margin-top: 0.4rem;
+  font-family: theme("fontFamily.display");
+  font-variation-settings: "wght" 400;
+  font-size: theme("fontSize.h3");
+  line-height: 1.2;
+  color: theme("colors.ink.DEFAULT");
+}
+.careers-venture-text {
+  margin-top: 0.4rem;
+  max-width: 54ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: theme("colors.ink.muted");
+}
+.careers-venture-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+@media (min-width: 768px) {
+  .careers-venture-actions { flex-direction: column; align-items: flex-end; }
+}
+.careers-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid theme("colors.navy.DEFAULT");
+  border-radius: theme("borderRadius.md");
+  font-size: 0.875rem;
+  font-variation-settings: "wght" 530;
+  color: theme("colors.navy.DEFAULT");
+  white-space: nowrap;
+  transition: background-color theme("transitionDuration.press") theme("transitionTimingFunction.signature"),
+    color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.careers-apply-btn svg {
+  width: 1rem; height: 1rem;
+  transition: transform theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.careers-apply-btn:hover,
+.careers-apply-btn:focus-visible {
+  background-color: theme("colors.navy.DEFAULT");
+  color: theme("colors.white");
+}
+.careers-apply-btn:hover svg { transform: translateX(3px); }
+.careers-venture-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: theme("fontFamily.mono");
+  font-size: theme("fontSize.label");
+  letter-spacing: 0.08em;
+  color: theme("colors.ink.muted");
+  transition: color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.careers-venture-site svg { width: 0.75rem; height: 0.75rem; }
+a.careers-venture-site:hover { color: theme("colors.navy.DEFAULT"); }
+.careers-venture-site-dim { color: theme("colors.ink.faint"); }
+.careers-general {
+  margin-top: 1.75rem;
+  font-size: 0.9375rem;
+  color: theme("colors.ink.muted");
+}
+
+/* ---------- How to apply (light panel) ----------
+   White panel on the paper ground: gold top rule, a faint gold glow in one
+   corner and a lifted shadow, so it stands off the page without going navy
+   (a navy panel here sat too close to the navy footer). Gold is surface
+   only; no gold text on this light ground. */
+.careers-apply-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(2rem, 5vw, 4rem);
+  border-radius: theme("borderRadius.xl");
+  background:
+    radial-gradient(ellipse 45% 65% at 100% 0%, theme("colors.gold.DEFAULT / 14%"), transparent 70%),
+    theme("colors.paper.raised");
+  border: 1px solid theme("colors.rule.DEFAULT");
+  border-top: 3px solid theme("colors.gold.DEFAULT");
+  box-shadow: theme("boxShadow.lift");
+}
+.careers-steps {
+  margin-top: clamp(2rem, 4vw, 3rem);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 800px) {
+  .careers-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+}
+.careers-step {
+  padding: 1.5rem;
+  border: 1px solid theme("colors.rule.DEFAULT");
+  border-radius: theme("borderRadius.md");
+  background-color: theme("colors.paper.DEFAULT");
+}
+.careers-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: theme("borderRadius.md");
+  background-color: theme("colors.gold.DEFAULT"); /* navy on gold: 10.34:1 */
+  color: theme("colors.navy.deep");
+  font-family: theme("fontFamily.mono");
+  font-size: 0.8rem;
+  font-variation-settings: "wght" 530;
+}
+.careers-step-title {
+  margin-top: 1rem;
+  font-family: theme("fontFamily.display");
+  font-size: theme("fontSize.h4");
+  font-variation-settings: "wght" 460;
+  color: theme("colors.ink.DEFAULT");
+}
+.careers-step-text {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: theme("colors.ink.muted");
+}
+
+/* ---------- Application dialog (2026-12-07) ----------
+   Opened by "Write to this team". Native <dialog>: the element is a
+   full-screen dimmed layer (so wheel/touch never reaches the page behind),
+   the white panel sits centred inside it. Fields reuse /contact/'s styles. */
+html.apply-open { overflow: hidden; }
+.apply-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  border: 0;
+  background-color: theme("colors.navy.deep / 55%");
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.apply-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  animation: apply-fade 180ms theme("transitionTimingFunction.signature");
+}
+.apply-dialog::backdrop { background: transparent; }
+.apply-panel {
+  width: 100%;
+  min-width: 0;
+  max-width: 42rem;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background-color: theme("colors.paper.raised");
+  border-top: 3px solid theme("colors.gold.DEFAULT");
+  border-radius: theme("borderRadius.xl");
+  box-shadow: 0 30px 80px -20px rgba(3, 8, 30, 0.55);
+}
+.apply-dialog[open] .apply-panel { animation: apply-rise 320ms theme("transitionTimingFunction.signature"); }
+@keyframes apply-fade { from { opacity: 0; } }
+@keyframes apply-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+.apply-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.apply-title {
+  margin-top: 0.5rem;
+  font-family: theme("fontFamily.display");
+  font-variation-settings: "wght" 400;
+  font-size: theme("fontSize.h2");
+  line-height: 1.15;
+  color: theme("colors.ink.DEFAULT");
+}
+.apply-title:focus { outline: none; }
+.apply-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: theme("borderRadius.md");
+  color: theme("colors.ink.muted");
+  transition: background-color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.apply-close:hover { background-color: theme("colors.paper.sunk"); color: theme("colors.ink.DEFAULT"); }
+.apply-close:focus-visible { outline: 2px solid theme("colors.navy.DEFAULT"); outline-offset: 2px; }
+.apply-close svg { width: 1.1rem; height: 1.1rem; }
+
+.apply-form > .contact-field + .contact-field,
+.apply-form > .contact-field + .apply-grid,
+.apply-form > .apply-grid + .contact-field,
+.apply-form > .apply-grid + .apply-grid { margin-top: 1rem; }
+.apply-grid > .contact-field { min-width: 0; margin-top: 0; }
+.apply-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 600px) { .apply-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.apply-form .contact-phone-group { grid-template-columns: 7.75rem minmax(0, 1fr); }
+
+.apply-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.95rem 1rem;
+  border: 1.5px dashed theme("colors.rule.strong");
+  border-radius: theme("borderRadius.md");
+  background-color: theme("colors.paper.DEFAULT");
+  font-size: 0.875rem;
+  color: theme("colors.ink.muted");
+  cursor: pointer;
+  transition: border-color theme("transitionDuration.press") theme("transitionTimingFunction.signature"),
+    background-color theme("transitionDuration.press") theme("transitionTimingFunction.signature");
+}
+.apply-drop svg { width: 1.2rem; height: 1.2rem; flex: none; color: theme("colors.navy.DEFAULT"); }
+.apply-drop strong { color: theme("colors.navy.DEFAULT"); font-variation-settings: "wght" 560; }
+.apply-drop:hover, .apply-drop.is-drag { border-color: theme("colors.navy.DEFAULT"); background-color: theme("colors.navy.DEFAULT / 4%"); }
+.apply-drop:focus-within { border-color: theme("colors.navy.DEFAULT"); box-shadow: 0 0 0 3px rgba(13, 18, 130, 0.15); }
+.apply-drop.is-invalid { border-color: theme("colors.crit.DEFAULT"); }
+.apply-file {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid theme("colors.rule.strong");
+  border-radius: theme("borderRadius.md");
+  background-color: theme("colors.paper.DEFAULT");
+  font-size: 0.875rem;
+}
+.apply-file > svg { width: 1.1rem; height: 1.1rem; flex: none; color: theme("colors.navy.DEFAULT"); }
+.apply-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: theme("colors.ink.DEFAULT"); }
+.apply-file-size { font-size: 0.8rem; color: theme("colors.ink.muted"); font-variant-numeric: tabular-nums; }
+.apply-file-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem;
+  border-radius: theme("borderRadius.md");
+  color: theme("colors.ink.muted");
+}
+.apply-file-remove:hover { background-color: theme("colors.paper.sunk"); color: theme("colors.crit.DEFAULT"); }
+.apply-file-remove svg { width: 0.9rem; height: 0.9rem; }
+
+.apply-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.apply-send { width: auto; margin-top: 0; padding-inline: 1.5rem; }
+.apply-fineprint {
+  margin-top: 1rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: theme("colors.ink.faint");
+}
+.apply-done .contact-lead { margin-top: 1rem; max-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .apply-dialog[open], .apply-dialog[open] .apply-panel { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .careers-venture, .careers-venture::before, .careers-venture-num,
+  .careers-apply-btn, .careers-apply-btn svg { transition: none; }
+  .careers-venture:hover, .careers-venture:focus-within { translate: none; }
+  .careers-apply-btn:hover svg { transform: none; }
 }
 
 /* =====================================================
