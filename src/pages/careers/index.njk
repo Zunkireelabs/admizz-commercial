@@ -1,0 +1,443 @@
+---
+layout: base.njk
+title: Careers — Admizz Group
+description: Work at Admizz Group — across Admizz Academy, Admizz Education and Admizz Workforce Solutions. Applications are open.
+permalink: /careers/
+---
+
+{# New page (2026-12-07) — partially closes docs/01-AUDIT.md §9 item 23
+   ("Group-level careers content"). admizz.com has no careers page, and no
+   openings, salaries, benefits, team size, response times or hiring process
+   have been supplied by the client. So, per CLAUDE.md non-negotiable #1, this
+   page is STRONG WHEN EMPTY: it says plainly that no roles are listed, and
+   gives a real route in. "Write to this team" opens a short application form
+   in a dialog (2026-12-07), preset to that business; it posts to the same
+   Apps Script as /contact/ ("Applications" tab, CV saved to Drive, email
+   copy — integrations/google-sheets/). Without JS the buttons stay mailto
+   links. Every fact below comes from site.json / ventures.json.
+
+   When real openings exist: add a `careers.json` data file and render them in
+   the status panel + a list above "Pick the business" — don't hand-write roles
+   into this template. #}
+
+{# ==================================================== MASTHEAD #}
+<section class="careers-hero">
+  {# Background photo — a resume review at an office table, the stock
+     careers image already used on the homepage's Workforce row. Decorative
+     (alt="") and washed into paper on the left so the headline reads on a
+     clean ground; the photo only shows through on the right, behind the
+     status panel. #}
+  <div class="careers-hero-photo" aria-hidden="true">
+    {% imageEager "src/assets/images/expertise/workforce-development.jpg", "", "(min-width: 1000px) 60vw, 100vw" %}
+  </div>
+  <div class="shell careers-hero-grid">
+    <div class="careers-hero-copy">
+      <span class="eyebrow">Careers</span>
+      <h1 class="mt-3 font-display font-light text-display-2 text-ink max-w-[16ch] text-balance">
+        Work across the whole <em class="italic font-book text-navy">journey.</em>
+      </h1>
+      <p class="mt-5 text-body-lg text-ink-muted max-w-measure">
+        Admizz Group runs three connected businesses &mdash; preparation, education and workforce development &mdash; each serving a different stage of the same path, from a first test score to a first job. Joining one puts you next to the other two.
+      </p>
+    </div>
+
+    {# Status panel: answers the visitor's first question ("is anything open?")
+       honestly, before they scroll. #}
+    <aside class="careers-status" aria-label="Hiring status">
+      <dl class="careers-status-list">
+        <div class="careers-status-row">
+          <dt class="careers-status-key">Listed openings</dt>
+          <dd class="careers-status-val">None right now</dd>
+        </div>
+        <div class="careers-status-row">
+          <dt class="careers-status-key">Applications</dt>
+          <dd class="careers-status-val">
+            <span class="careers-dot" aria-hidden="true"></span>
+            Open, by email
+          </dd>
+        </div>
+        <div class="careers-status-row">
+          <dt class="careers-status-key">Group headquarters</dt>
+          <dd class="careers-status-val">{{ site.address }}</dd>
+        </div>
+        <div class="careers-status-row">
+          <dt class="careers-status-key">Operating since</dt>
+          <dd class="careers-status-val">{{ site.founded }}</dd>
+        </div>
+      </dl>
+      <a href="#careers-apply" class="careers-status-link">
+        How to apply
+        <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </aside>
+  </div>
+</section>
+
+{% from "macros/dropdown.njk" import dropdown %}
+{% include "partials/form-kit.njk" %}
+<script type="application/json" id="business-options">[{% for v in ventures %}{"value":{{ v.id | dump | safe }},"label":{{ v.name | dump | safe }},"meta":{{ (v.vertical if v.vertical != (v.name | replace("Admizz ", "")) else "") | dump | safe }}},{% endfor %}{"value":"general","label":"General application","meta":""}]</script>
+
+{# One Alpine component spans the list, the how-to-apply panel and the dialog,
+   so any "write" link can open the form preset to its business. #}
+<div x-data="careersApply()" data-endpoint="{{ env.CONTACT_FORM_ENDPOINT }}">
+
+{# ==================================================== THE THREE BUSINESSES #}
+<section class="bg-paper-raised pt-section pb-[clamp(2.5rem,4vw,4rem)] border-y border-rule">
+  <div class="shell">
+    <div class="careers-section-head">
+      <div>
+        <span class="eyebrow">Where you&rsquo;d work</span>
+        <h2 class="mt-3 font-display font-light text-h1 text-ink text-balance">Pick the business you want to be part of.</h2>
+      </div>
+      <p class="text-body text-ink-muted max-w-measure-tight">
+        Each one opens a short form already addressed to that team &mdash; so your note reaches the people it&rsquo;s meant for.
+      </p>
+    </div>
+
+    <ol class="careers-ventures">
+      {% for v in ventures %}
+      <li class="careers-venture fade-up" style="animation-delay:{{ loop.index0 * 80 }}ms">
+        <span class="careers-venture-num" aria-hidden="true">{{ v.index }}</span>
+        <div class="careers-venture-main">
+          <p class="careers-venture-stage">{{ v.stage }} &middot; {{ v.vertical }}</p>
+          <h3 class="careers-venture-name">{{ v.name }}</h3>
+          <p class="careers-venture-text">{{ v.verticalLine }}</p>
+        </div>
+        <div class="careers-venture-actions">
+          <a href="mailto:{{ site.email }}?subject={{ ('Careers — ' ~ v.name) | urlencode }}" class="careers-apply-btn" @click.prevent="openApply('{{ v.id }}')" aria-haspopup="dialog">
+            Write to this team
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          {% if v.href != "#" %}
+          <a href="{{ v.href }}" class="careers-venture-site" target="_blank" rel="noopener noreferrer">
+            {{ v.hrefLabel }}
+            <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M4 10L10 4M10 4H5.5M10 4v4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          {% else %}
+          <span class="careers-venture-site careers-venture-site-dim">{{ v.hrefLabel }}</span>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+
+    <p class="careers-general">
+      Not sure which fits?
+      <a href="mailto:{{ site.email }}?subject={{ 'Careers — General' | urlencode }}" class="link-underline text-ink font-medium" @click.prevent="openApply('general')" aria-haspopup="dialog">Send a general application</a>
+      and say what you&rsquo;d like to work on.
+    </p>
+  </div>
+</section>
+
+{# ==================================================== HOW TO APPLY #}
+{# A light panel on paper (2026-12-07): first a full-bleed navy-deep band,
+   which merged into the navy-deep footer; then a navy panel, which the
+   client wanted lighter to match the page. Now white with a gold top rule
+   and a lifted shadow, so it stands off the paper ground without blue. #}
+<section id="careers-apply" class="bg-paper py-section-sm">
+  <div class="shell">
+  <div class="careers-apply-panel">
+    <div class="relative">
+    <span class="eyebrow">How to apply</span>
+    <h2 class="mt-3 font-display font-light text-h1 text-ink max-w-[20ch] text-balance">
+      One email, <em class="italic font-book text-navy">sent to the right desk.</em>
+    </h2>
+
+    <ol class="careers-steps">
+      <li class="careers-step">
+        <span class="careers-step-num">1</span>
+        <h3 class="careers-step-title">Choose a business</h3>
+        <p class="careers-step-text">Use one of the &ldquo;Write to this team&rdquo; buttons above. A short form opens, already addressed to that team.</p>
+      </li>
+      <li class="careers-step">
+        <span class="careers-step-num">2</span>
+        <h3 class="careers-step-title">Attach your CV</h3>
+        <p class="careers-step-text">Add the role you&rsquo;re after and a short note on why this part of Admizz.</p>
+      </li>
+      <li class="careers-step">
+        <span class="careers-step-num">3</span>
+        <h3 class="careers-step-title">It&rsquo;s routed by topic</h3>
+        <p class="careers-step-text">Messages to our inbox go to the team they&rsquo;re about &mdash; not a general pile.</p>
+      </li>
+    </ol>
+
+    <div class="mt-12 flex flex-col sm:flex-row sm:items-center gap-3">
+      <a href="mailto:{{ site.email }}?subject={{ 'Careers — General' | urlencode }}" class="btn-primary text-center" @click.prevent="openApply('general')" aria-haspopup="dialog">Send a general application</a>
+      <a href="/contact/" class="btn-ghost text-center">Other questions? Contact us</a>
+    </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+{# ==================================================== APPLICATION DIALOG #}
+{# Native <dialog> + showModal(): focus is trapped and Esc closes, for free.
+   The dialog itself is a full-screen transparent layer holding the panel, so
+   every wheel/touch lands inside it — data-lenis-prevent then keeps Lenis
+   from scrolling the page behind. Clicking the dimmed area closes it. #}
+<dialog id="apply-dialog" class="apply-dialog" aria-labelledby="apply-title" data-lenis-prevent
+  @close="onDialogClose()" @click.self="closeApply()">
+  <div class="apply-panel" role="document">
+    <div class="apply-head">
+      <div>
+        <span class="eyebrow">Careers</span>
+        <h2 id="apply-title" class="apply-title" x-text="sent ? (connected ? 'Application sent' : 'This form isn’t connected yet') : 'Write to ' + businessName()">Write to this team</h2>
+      </div>
+      <button type="button" class="apply-close" @click="closeApply()" aria-label="Close">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <template x-if="!sent">
+      <form class="apply-form" @submit.prevent="handleSubmit" novalidate>
+        {# Honeypot — see /contact/. Read as `website` by the Apps Script. #}
+        <div class="contact-hp" aria-hidden="true">
+          <label for="a-hpx">Leave this field empty</label>
+          <input id="a-hpx" name="hpx_field" type="text" tabindex="-1" autocomplete="new-password" data-lpignore="true" data-1p-ignore x-model="fields.website">
+        </div>
+
+        <div class="contact-field">
+          <span id="c-business-label" class="contact-flabel">Team <span class="contact-req" aria-hidden="true">*</span></span>
+          {{ dropdown('business', 'Teams', invalid=true) }}
+          <p id="c-business-err" class="contact-error" role="alert" x-show="errors.business" x-cloak><span x-text="errors.business"></span></p>
+        </div>
+
+        <div class="apply-grid">
+          <div class="contact-field">
+            <label for="a-name" class="contact-flabel">Full name <span class="contact-req" aria-hidden="true">*</span></label>
+            <input id="a-name" type="text" autocomplete="name" placeholder="Your full name"
+              class="contact-input" x-model="fields.name" @input="onInput('name')" @blur="onBlur('name')"
+              :aria-invalid="errors.name ? 'true' : 'false'" :aria-describedby="errors.name ? 'a-name-err' : null">
+            <p id="a-name-err" class="contact-error" role="alert" x-show="errors.name" x-cloak><span x-text="errors.name"></span></p>
+          </div>
+          <div class="contact-field">
+            <label for="a-email" class="contact-flabel">Email address <span class="contact-req" aria-hidden="true">*</span></label>
+            <input id="a-email" type="email" autocomplete="email" placeholder="you@example.com"
+              class="contact-input" x-model="fields.email" @input="onInput('email')" @blur="onBlur('email')"
+              :aria-invalid="errors.email ? 'true' : 'false'" :aria-describedby="errors.email ? 'a-email-err' : null">
+            <p id="a-email-err" class="contact-error" role="alert" x-show="errors.email" x-cloak><span x-text="errors.email"></span></p>
+          </div>
+        </div>
+
+        <div class="apply-grid">
+          <div class="contact-field">
+            <label for="a-phone" class="contact-flabel">Phone <span class="contact-optional">optional</span></label>
+            <div class="contact-phone-group">
+              <span id="c-dial-label" class="sr-only">Country code</span>
+              {{ dropdown('dial', 'Country codes', extraClass='contact-dd--dial') }}
+              <input id="a-phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="Number"
+                class="contact-input" x-model="fields.phone">
+            </div>
+          </div>
+          <div class="contact-field">
+            <label for="a-role" class="contact-flabel">Role you&rsquo;re interested in <span class="contact-req" aria-hidden="true">*</span></label>
+            <input id="a-role" type="text" placeholder="e.g. Counsellor, instructor"
+              class="contact-input" x-model="fields.role" @input="onInput('role')" @blur="onBlur('role')"
+              :aria-invalid="errors.role ? 'true' : 'false'" :aria-describedby="errors.role ? 'a-role-err' : null">
+            <p id="a-role-err" class="contact-error" role="alert" x-show="errors.role" x-cloak><span x-text="errors.role"></span></p>
+          </div>
+        </div>
+
+        <div class="contact-field">
+          <label for="a-message" class="contact-flabel">Message <span class="contact-req" aria-hidden="true">*</span></label>
+          <textarea id="a-message" rows="4" placeholder="The work you want to do, and why this part of Admizz."
+            class="contact-input contact-textarea" x-model="fields.message" @input="onInput('message')" @blur="onBlur('message')"
+            :aria-invalid="errors.message ? 'true' : 'false'" :aria-describedby="errors.message ? 'a-message-err' : null"></textarea>
+          <p id="a-message-err" class="contact-error" role="alert" x-show="errors.message" x-cloak><span x-text="errors.message"></span></p>
+        </div>
+
+        {# CV: optional. PDF/Word, 5 MB max (checked here and in the Apps Script). #}
+        <div class="contact-field">
+          <span id="a-cv-label" class="contact-flabel">CV <span class="contact-optional">optional &middot; PDF or Word, up to 5 MB</span></span>
+          <label class="apply-drop" :class="{ 'is-drag': dragging, 'is-invalid': errors.cv }" x-show="!cv"
+            @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="dragging = false; setCv($event.dataTransfer.files[0])">
+            <input id="a-cv" type="file" class="sr-only" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              aria-labelledby="a-cv-label" :aria-describedby="errors.cv ? 'a-cv-err' : null" @change="setCv($event.target.files[0]); $event.target.value = ''">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span><strong>Choose a file</strong> or drag it here</span>
+          </label>
+          <div class="apply-file" x-show="cv" x-cloak>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.5h6.5L15 6v11.5H5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.5 2.5V6H15" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span class="apply-file-name" x-text="cv && cv.name"></span>
+            <span class="apply-file-size" x-text="cv && fileSize(cv.size)"></span>
+            <button type="button" class="apply-file-remove" @click="cv = null" aria-label="Remove CV">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <p id="a-cv-err" class="contact-error" role="alert" x-show="errors.cv" x-cloak><span x-text="errors.cv"></span></p>
+        </div>
+
+        <p class="contact-error contact-send-error" role="alert" x-show="sendError" x-cloak>
+          <span>Your application couldn&rsquo;t be sent. Please try again, or email it to <a href="mailto:{{ site.email }}" class="underline">{{ site.email }}</a>.</span>
+        </p>
+
+        <div class="apply-actions">
+          <button type="button" class="btn-ghost" @click="closeApply()">Cancel</button>
+          <button type="submit" class="contact-send apply-send" :disabled="submitting" :aria-busy="submitting">
+            <span x-show="!submitting">Send application</span>
+            <span x-show="submitting" x-cloak>Sending&hellip;</span>
+            <svg x-show="!submitting" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <p class="apply-fineprint">Your details and CV are only used to consider your application &mdash; see our <a href="/privacy/" class="underline hover:no-underline">Privacy Policy</a>.</p>
+      </form>
+    </template>
+
+    <template x-if="sent">
+      <div class="apply-done" role="status">
+        <span class="contact-chip contact-chip-lg" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <p class="contact-lead" x-show="connected">Thanks &mdash; your application for <strong x-text="businessName()"></strong> has reached the team. We&rsquo;ll reply to the email address you gave us.</p>
+        <p class="contact-lead" x-show="!connected">Your application for <strong x-text="businessName()"></strong> is filled in, but nothing has been sent. Please email it to <a href="mailto:{{ site.email }}" class="contact-inline-link">{{ site.email }}</a> in the meantime.</p>
+        <div class="apply-actions">
+          <button type="button" class="contact-send apply-send" @click="closeApply()">Done</button>
+        </div>
+      </div>
+    </template>
+  </div>
+</dialog>
+
+</div>{# /careersApply #}
+
+<script>
+  window.careersApply = function () {
+    const empty = (business) => ({ business: business || '', name: '', email: '', dial: 'NP', phone: '', role: '', message: '', website: '' });
+    const MAX_CV = 5 * 1024 * 1024;
+    const CV_EXT = /\.(pdf|docx?)$/i;
+
+    return {
+      ...window.ddKit,
+      endpoint: '',
+      get connected() { return !!this.endpoint; },
+      submitting: false,
+      sent: false,
+      sendError: false,
+      dragging: false,
+      cv: null,
+      opener: null,
+      fields: empty(),
+      errors: { business: '', name: '', email: '', role: '', message: '', cv: '' },
+      touched: { business: false, name: false, email: false, role: false, message: false },
+      dd: { business: { open: false, active: 0 }, dial: { open: false, active: 0 } },
+      ddLists: { business: [], dial: [] },
+      ddPlaceholders: { business: 'Choose a team' },
+
+      init() {
+        this.endpoint = this.$root.dataset.endpoint || '';
+        this.ddLists.dial = this.ddDialList();
+        this.ddLists.business = this.ddReadJSON('business-options');
+      },
+
+      dialog() { return document.getElementById('apply-dialog'); },
+      businessName() { const o = this.ddSelected('business'); return o ? o.label : 'this team'; },
+
+      openApply(business) {
+        this.opener = document.activeElement;
+        // Fresh form after a sent application; otherwise keep what was typed
+        // (closing by accident shouldn't lose it), just switch the team.
+        if (this.sent) { this.fields = empty(business); this.cv = null; this.sent = false; this.clearErrors(); }
+        else { this.fields.business = business; this.errors.business = ''; }
+        this.sendError = false;
+        this.dialog().showModal();
+        document.documentElement.classList.add('apply-open');
+        this.$nextTick(() => { const el = document.getElementById('a-name'); if (el) el.focus(); });
+      },
+      closeApply() { if (this.dialog().open) this.dialog().close(); },
+      onDialogClose() {
+        Object.keys(this.dd).forEach((k) => { this.dd[k].open = false; });
+        document.documentElement.classList.remove('apply-open');
+        if (this.opener && this.opener.focus) this.opener.focus();
+      },
+      clearErrors() {
+        Object.keys(this.errors).forEach((k) => { this.errors[k] = ''; });
+        Object.keys(this.touched).forEach((k) => { this.touched[k] = false; });
+      },
+
+      fileSize(b) { return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB'; },
+      setCv(file) {
+        if (!file) return;
+        if (!CV_EXT.test(file.name)) { this.errors.cv = 'Please attach a PDF or Word document.'; return; }
+        if (file.size > MAX_CV) { this.errors.cv = 'That file is ' + this.fileSize(file.size) + ' — the limit is 5 MB.'; return; }
+        this.cv = file;
+        this.errors.cv = '';
+      },
+
+      validateField(key) {
+        const v = (this.fields[key] || '').trim();
+        let msg = '';
+        if (key === 'business' && !v) msg = 'Choose which team you’re writing to.';
+        if (key === 'name' && !v) msg = 'Enter your name.';
+        if (key === 'email') {
+          if (!v) msg = 'Enter an email address we can reach you at.';
+          else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = 'That doesn’t look like a complete email address.';
+        }
+        if (key === 'role' && !v) msg = 'Tell us the kind of role you’re after.';
+        if (key === 'message' && !v) msg = 'Add a short note about yourself.';
+        this.errors[key] = msg;
+        return !msg;
+      },
+      // Leaving a still-empty field doesn't flag it (the dialog autofocuses
+      // Name, so the first click elsewhere would) — Send does.
+      onBlur(key) { if (!this.touched[key] && !(this.fields[key] || '').trim()) return; this.touched[key] = true; this.validateField(key); },
+      onInput(key) { if (this.touched[key]) this.validateField(key); },
+
+      handleSubmit() {
+        if (this.submitting) return;
+        const keys = ['business', 'name', 'email', 'role', 'message'];
+        keys.forEach((k) => { this.touched[k] = true; });
+        const ok = keys.map((k) => this.validateField(k)).every(Boolean);
+        if (!ok) {
+          this.$nextTick(() => {
+            const first = document.querySelector('#apply-dialog [aria-invalid="true"]');
+            if (first) first.focus();
+          });
+          return;
+        }
+        this.submitting = true;
+        this.sendError = false;
+        this.buildPayload()
+          .then((payload) => this.send(payload))
+          .then(() => {
+            this.submitting = false;
+            this.sent = true;
+            this.$nextTick(() => { const t = document.getElementById('apply-title'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } });
+          })
+          .catch(() => { this.submitting = false; this.sendError = true; });
+      },
+
+      buildPayload() {
+        const { dial, ...f } = this.fields;
+        const data = { ...f, form: 'careers', phone: this.ddPhone(), page: location.pathname };
+        if (!this.cv) return Promise.resolve(data);
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve({ ...data, cvName: this.cv.name, cvType: this.cv.type || '', cvData: String(r.result).split(',')[1] || '' });
+          r.onerror = () => reject(r.error);
+          r.readAsDataURL(this.cv);
+        });
+      },
+
+      // Same endpoint + contract as /contact/ (simple CORS request, JSON back).
+      send(payload) {
+        if (!this.connected) return Promise.resolve(payload);
+        return fetch(this.endpoint, { method: 'POST', body: new URLSearchParams(payload) })
+          .then((r) => r.json())
+          .then((res) => { if (!res || !res.ok) throw new Error((res && res.error) || 'failed'); return res; });
+      },
+    };
+  };
+</script>
+
+{# Cursor-following glow on the venture rows: sets --mx/--my, which the
+   row's ::before radial gradient reads. Purely cosmetic — without JS (or on
+   touch) the glow simply sits centred. #}
+<script>
+  document.querySelectorAll('.careers-venture').forEach(function (row) {
+    row.addEventListener('pointermove', function (e) {
+      var r = row.getBoundingClientRect();
+      row.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      row.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+</script>

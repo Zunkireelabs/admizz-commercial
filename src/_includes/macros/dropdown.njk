@@ -1,0 +1,49 @@
+{#
+  Site-styled dropdown (2026-12-07), used for the country code and the topic.
+  Replaces native <select>s: the OS menu (macOS's blue system popup) didn't
+  match the site. Button + listbox, keyboard operable: ↑/↓, Home/End,
+  Enter/Space to pick, Esc to close, type-ahead (letters jump to the first
+  match). State/behaviour: window.ddKit in partials/form-kit.njk, spread into the
+  page's Alpine component (contactDesk on /contact/, careersApply on /careers/).
+    k        — key in `fields` and `dd` (also builds ids: c-<k>, c-<k>-list)
+    label    — accessible name for the listbox
+    icon     — optional leading SVG (the field's icon, like the other inputs)
+    invalid  — true for fields with validation (wires aria-invalid / error)
+#}
+{% macro dropdown(k, label, icon='', invalid=false, extraClass='') %}
+<div class="contact-dd {{ extraClass }}" @click.outside="ddClose('{{ k }}')" @keydown.escape.prevent.stop="ddClose('{{ k }}', true)">
+  {% if icon %}{{ icon | safe }}{% endif %}
+  <button type="button" id="c-{{ k }}" class="contact-input contact-dd-btn{% if icon %} contact-input-ic{% endif %}"
+    aria-haspopup="listbox" :aria-expanded="dd.{{ k }}.open ? 'true' : 'false'" aria-controls="c-{{ k }}-list"
+    aria-labelledby="c-{{ k }}-label c-{{ k }}"
+    {% if invalid %}:aria-invalid="errors.{{ k }} ? 'true' : 'false'" :aria-describedby="errors.{{ k }} ? 'c-{{ k }}-err' : null"{% endif %}
+    @click="ddToggle('{{ k }}')" @keydown.arrow-down.prevent="ddOpen('{{ k }}')" @keydown.arrow-up.prevent="ddOpen('{{ k }}')">
+    <template x-if="ddSelected('{{ k }}') && ddSelected('{{ k }}').flag">
+      <img class="contact-flag" :src="flagSrc(ddSelected('{{ k }}').flag)" alt="" width="20" height="15">
+    </template>
+    <span class="contact-dd-value" :class="!ddSelected('{{ k }}') && 'is-placeholder'" x-text="ddButtonText('{{ k }}')"></span>
+  </button>
+  <svg class="contact-select-chev" :class="dd.{{ k }}.open && 'is-open'" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+  <div class="contact-dd-panel" x-show="dd.{{ k }}.open" x-cloak x-transition.opacity.duration.120ms>
+    <ul id="c-{{ k }}-list" class="contact-dd-list" role="listbox" aria-label="{{ label }}" tabindex="-1"
+      :aria-activedescendant="ddOptions('{{ k }}')[dd.{{ k }}.active] ? 'c-{{ k }}-opt-' + ddOptions('{{ k }}')[dd.{{ k }}.active].value : null"
+      @keydown.arrow-down.prevent="ddMove('{{ k }}', 1)" @keydown.arrow-up.prevent="ddMove('{{ k }}', -1)"
+      @keydown.home.prevent="ddSet('{{ k }}', 0)" @keydown.end.prevent="ddSet('{{ k }}', ddOptions('{{ k }}').length - 1)"
+      @keydown.enter.prevent="ddPickActive('{{ k }}')" @keydown.space.prevent="ddPickActive('{{ k }}')"
+      @keydown.tab="ddClose('{{ k }}')" @keydown="ddType('{{ k }}', $event)">
+      <template x-for="(o, i) in ddOptions('{{ k }}')" :key="o.value">
+        <li role="option" :id="'c-{{ k }}-opt-' + o.value" class="contact-dd-option"
+          :class="{ 'is-active': i === dd.{{ k }}.active, 'is-selected': o.value === fields.{{ k }}, 'has-flag': !!o.flag }"
+          :aria-selected="o.value === fields.{{ k }} ? 'true' : 'false'"
+          @mousemove="dd.{{ k }}.active = i" @click="ddPick('{{ k }}', o.value)">
+          <template x-if="o.flag"><img class="contact-flag" :src="flagSrc(o.flag)" alt="" width="20" height="15" loading="lazy"></template>
+          <span class="contact-dd-label" x-text="o.label"></span>
+          <span class="contact-dd-meta" x-text="o.meta"></span>
+          <svg x-show="o.value === fields.{{ k }}" class="contact-dd-check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </li>
+      </template>
+    </ul>
+  </div>
+</div>
+{% endmacro %}

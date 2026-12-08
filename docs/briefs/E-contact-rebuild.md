@@ -144,6 +144,10 @@ Requirements:
   - ✗ A world map or globe with location pins. This is THE obvious contact-page move and it
     would fabricate offices Admizz does not have. Violates non-negotiable #1. The only
     verified location is "Denver, Colorado, USA".
+    UPDATE 2026-12-07 (client QC): a real Google Maps embed, city-level on
+    "Denver, Colorado, USA" only, replaced the drawn placeholder in the lower band. This is
+    allowed because it shows the one verified location and no invented pins. Still banned:
+    multiple pins, a world map, or a street-level pin before an address is confirmed.
   - ✗ A paper plane. The definitive AI contact-page cliché.
   - ✗ Envelopes, chat bubbles, telephone handsets, "24/7" badges, headset icons.
   - ✗ Falling back to `education.jpg` / `workforce.jpg` photography. Those two were already

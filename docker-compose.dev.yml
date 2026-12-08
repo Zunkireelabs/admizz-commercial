@@ -6,6 +6,7 @@ services:
       dockerfile: Dockerfile
       args:
         ELEVENTY_ENV: staging
+        CONTACT_FORM_ENDPOINT: ${CONTACT_FORM_ENDPOINT:-}
     networks:
       - hosting
     restart: unless-stopped

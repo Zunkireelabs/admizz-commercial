@@ -8,6 +8,11 @@ WORKDIR /app
 ARG ELEVENTY_ENV=production
 ENV ELEVENTY_ENV=$ELEVENTY_ENV
 
+# Apps Script web-app URL for the /contact/ form (integrations/google-sheets/).
+# Baked into the static HTML at build time; empty = form not connected.
+ARG CONTACT_FORM_ENDPOINT=
+ENV CONTACT_FORM_ENDPOINT=$CONTACT_FORM_ENDPOINT
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
